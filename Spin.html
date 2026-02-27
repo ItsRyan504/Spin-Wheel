@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin the Wheel</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f5f0e8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    gap: 0;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+    letter-spacing: -0.5px;
+  }
+
+  .sub {
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 48px;
+    letter-spacing: 0.02em;
+  }
+
+  /* The whole stand spins as one unit */
+  .stand-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: center center;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .stand-wrapper.go {
+    animation: fullSpin 0.6s linear infinite;
+  }
+
+  @keyframes fullSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Wheel */
+  canvas {
+    display: block;
+    border-radius: 50%;
+    box-shadow:
+      0 2px 0 #ccc,
+      0 6px 24px rgba(0,0,0,0.12);
+  }
+
+  /* Pointer */
+  .pointer-wrap {
+    position: relative;
+    width: 320px;
+    height: 0;
+  }
+  .pointer {
+    position: absolute;
+    right: -14px;
+    top: -160px;
+    width: 0;
+    height: 0;
+    border-top: 14px solid transparent;
+    border-bottom: 14px solid transparent;
+    border-right: 28px solid #1a1a1a;
+  }
+
+  /* Stand pole */
+  .pole {
+    width: 16px;
+    height: 70px;
+    background: linear-gradient(to right, #bbb, #e8e8e8, #bbb);
+    border-radius: 3px;
+    margin-top: -1px;
+  }
+
+  /* Base */
+  .base {
+    width: 140px;
+    height: 22px;
+    background: linear-gradient(to bottom, #ccc, #aaa);
+    border-radius: 11px 11px 6px 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    position: relative;
+  }
+  .base::before, .base::after {
+    content: '';
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #eee, #999);
+  }
+  .base::before { left: 14px; }
+  .base::after  { right: 14px; }
+
+  /* Button */
+  .spin-btn {
+    margin-top: 44px;
+    padding: 13px 44px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #f5f0e8;
+    background: #1a1a1a;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: background 0.2s, transform 0.1s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .spin-btn:hover { background: #333; }
+  .spin-btn:active { transform: scale(0.97); }
+
+  /* Tiny label below button after spinning */
+  .hint {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: #aaa;
+    height: 16px;
+    transition: opacity 0.3s;
+    opacity: 0;
+  }
+  .hint.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<h1>Spin the Wheel</h1>
+<p class="sub">go on. spin it.</p>
+
+<div class="stand-wrapper" id="stand">
+  <div style="position:relative;">
+    <canvas id="wheel" width="300" height="300"></canvas>
+    <div style="position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+      width:0;height:0;
+      border-top:14px solid transparent;
+      border-bottom:14px solid transparent;
+      border-right:28px solid #1a1a1a;">
+    </div>
+  </div>
+  <div class="pole"></div>
+  <div class="base"></div>
+</div>
+
+<button class="spin-btn" id="btn" onclick="toggle()">Spin it</button>
+
+<script>
+  const slices = [
+    { label: "Free Pizza",    color: "#e8d5b7" },
+    { label: "Nap Time",      color: "#c9d8c5" },
+    { label: "Nothing",       color: "#d5c9e2" },
+    { label: "Skill Issue",   color: "#f2c4b8" },
+    { label: "Touch Grass",   color: "#b8d4c8" },
+    { label: "Dance Now",     color: "#f2ddb8" },
+    { label: "Free Money",    color: "#c8d8e8" },
+    { label: "Existential ?", color: "#e8c8d0" },
+  ];
+
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const N = slices.length;
+  const arc = (2 * Math.PI) / N;
+
+
+  function draw(a) {
+    const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 2;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < N; i++) {
+      const s = a + i * arc, e = s + arc;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, s, e);
+      ctx.closePath();
+      ctx.fillStyle = slices[i].color;
+      ctx.fill();
+      ctx.strokeStyle = '#f5f0e8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // label
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(s + arc / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#333';
+      ctx.font = '500 11px "DM Sans", sans-serif';
+      ctx.fillText(slices[i].label, r - 14, 4);
+      ctx.restore();
+    }
+
+    // center dot
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5f0e8';
+    ctx.fill();
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  draw(0);
+
+  let spinning = false;
+  const stand = document.getElementById('stand');
+
+  function toggle() {
+    spinning = !spinning;
+    const btn = document.getElementById('btn');
+    const hint = document.getElementById('hint');
+
+    if (spinning) {
+      btn.textContent = 'Stop it';
+      hint.classList.add('show');
+      stand.classList.add('go');   // spin the WHOLE stand
+    } else {
+      btn.textContent = 'Spin it';
+      stand.classList.remove('go');
+    }
+  }
+</script>
+</body>
+</html>
